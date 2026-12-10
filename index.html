@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Feature Request Board</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 560px; margin: 40px auto; padding: 0 16px; color: #222; }
+    h1 { margin-bottom: 4px; }
+    p.sub { color: #666; margin-top: 0; }
+    form { display: flex; gap: 8px; margin: 20px 0; }
+    input { flex: 1; padding: 10px; font-size: 16px; border: 1px solid #ccc; border-radius: 6px; }
+    button { padding: 10px 14px; font-size: 15px; border: 0; border-radius: 6px; cursor: pointer; background: #2f6feb; color: #fff; }
+    ul { list-style: none; padding: 0; }
+    li { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid #eee; border-radius: 8px; margin-bottom: 8px; }
+    .votes { min-width: 36px; text-align: center; font-weight: 700; font-size: 18px; }
+    .title { flex: 1; }
+    li button { background: #eef3ff; color: #2f6feb; }
+    li button.remove { background: transparent; color: #999; }
+    .empty { color: #888; text-align: center; padding: 24px; }
+  </style>
+</head>
+<body>
+  <h1>Feature Request Board</h1>
+  <p class="sub">Add ideas, upvote the ones that matter. The top-voted ideas rise to the top.</p>
+
+  <form id="add-form">
+    <input id="title" placeholder="e.g. Export reports to CSV" autocomplete="off">
+    <button type="submit">Add</button>
+  </form>
+
+  <ul id="list"></ul>
+
+  <script src="logic.js"></script>
+  <script>
+    const KEY = "feature-requests";
+    let requests = JSON.parse(localStorage.getItem(KEY) || "[]");
+
+    function save() { localStorage.setItem(KEY, JSON.stringify(requests)); }
+
+    function render() {
+      const list = document.getElementById("list");
+      list.innerHTML = "";
+      if (!requests.length) {
+        list.innerHTML = '<li class="empty">No requests yet. Add the first one!</li>';
+        return;
+      }
+      for (const r of sortByVotes(requests)) {
+        const li = document.createElement("li");
+        li.innerHTML = `<span class="votes"></span><span class="title"></span>
+          <button class="up">▲ Upvote</button><button class="remove" title="Remove">✕</button>`;
+        li.querySelector(".votes").textContent = r.votes;
+        li.querySelector(".title").textContent = r.title; // textContent avoids HTML injection
+        li.querySelector(".up").onclick = () => { requests = upvote(requests, r.id); save(); render(); };
+        li.querySelector(".remove").onclick = () => { requests = removeRequest(requests, r.id); save(); render(); };
+        list.appendChild(li);
+      }
+    }
+
+    document.getElementById("add-form").onsubmit = (e) => {
+      e.preventDefault();
+      const input = document.getElementById("title");
+      requests = addRequest(requests, input.value);
+      input.value = "";
+      save();
+      render();
+    };
+
+    render();
+  </script>
+</body>
+</html>
